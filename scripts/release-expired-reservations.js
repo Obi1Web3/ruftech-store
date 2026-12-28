@@ -1,0 +1,4 @@
+require('dotenv').config();
+const pool=require('../src/db/pool');
+async function release(){const conn=await pool.getConnection();try{await conn.beginTransaction();const [rows]=await conn.execute('SELECT id,product_id,order_id,quantity FROM stock_reservations WHERE released_at IS NULL AND expires_at<=NOW() FOR UPDATE');for(const item of rows){await conn.execute('UPDATE stock_reservations SET released_at=NOW() WHERE id=?',[item.id]);await conn.execute('INSERT INTO stock_movements(product_id,movement_type,quantity,reference_type,reference_id,note) VALUES(?,?,?,?,?,?)',[item.product_id,'release',item.quantity,'order',item.order_id,'Reservation expired']);}await conn.commit();console.log(`Released ${rows.length} expired reservation(s).`);}catch(e){await conn.rollback();throw e;}finally{conn.release();await pool.end();}}
+release().catch(error=>{console.error(error.message);process.exitCode=1;});

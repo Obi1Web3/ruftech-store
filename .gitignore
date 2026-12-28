@@ -1,0 +1,16 @@
+.env
+node_modules/
+dist/
+*.log
+storage/
+playwright-report/
+test-results/
+.playwright-browsers/
+
+.env
+node_modules/
+storage/
+test-results/
+.playwright-browsers/
+data/
+dist/
