@@ -13,9 +13,9 @@ test('staff login page is available', async ({ page }) => {
   await expect(page.getByLabel('Password')).toBeVisible();
 });
 
-test('storefront explains configuration and roof planning', async ({ page }) => {
+test('storefront explains Ruftech brand, configuration and roof planning', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading',{name:/A stronger roof/i})).toBeVisible();
+  await expect(page.getByRole('heading',{name:/Covering You With Strength And Elegance/i})).toBeVisible();
   await expect(page.getByRole('heading',{name:'Configure your sheets'})).toBeVisible();
   await expect(page.getByRole('heading',{name:/Get a roof materials estimate/i})).toBeVisible();
 });

@@ -60,9 +60,21 @@ app.get('/', async (req,res,next) => {
         ],offers:{'@type':'Offer',priceCurrency:'NGN',price:(Number(p.price_per_metre_kobo)/100).toFixed(2),priceSpecification:{'@type':'UnitPriceSpecification',priceCurrency:'NGN',price:(Number(p.price_per_metre_kobo)/100).toFixed(2),referenceQuantity:{'@type':'QuantitativeValue',value:1,unitCode:'MTR'}},availability:Number(p.stock_quantity)>0?'https://schema.org/InStock':'https://schema.org/OutOfStock'}
       }))
     }).replace(/</g,'\\u003c').replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029');
-    res.render('home',{ products, gallery, productSchemaJson, title:'Ruftech Aluminium | Roofing made to fit' });
+    const [[settingRows],[blocks],[tileProfiles],[accessories]] = await Promise.all([
+      pool.execute('SELECT setting_key,setting_value FROM site_settings'),
+      pool.execute('SELECT * FROM content_blocks WHERE active=1 ORDER BY sort_order'),
+      pool.execute('SELECT * FROM tile_profiles WHERE active=1 ORDER BY sort_order,id'),
+      pool.execute('SELECT * FROM accessories WHERE active=1 ORDER BY sort_order,id')
+    ]);
+    const settings=Object.fromEntries(settingRows.map(row=>[row.setting_key,row.setting_value]));
+    res.render('home',{ products, gallery, productSchemaJson, settings, blocks, tileProfiles, accessories, title:'Ruftech Aluminium Industries Ltd. | Roofing and architectural metal' });
   } catch(e) { next(e); }
 });
+async function readSiteSettings(){const [rows]=await pool.execute('SELECT setting_key,setting_value FROM site_settings');return Object.fromEntries(rows.map(row=>[row.setting_key,row.setting_value]));}
+app.get('/about', async(req,res,next)=>{try{const [blocks]=await pool.execute('SELECT * FROM content_blocks WHERE active=1 ORDER BY sort_order');res.render('content-page',{title:'About Ruftech Aluminium',heading:'Built on strength. Shaped for architecture.',blocks,settings:await readSiteSettings(),kind:'about'});}catch(e){next(e);}});
+app.get('/products', async(req,res,next)=>{try{const [products]=await pool.execute('SELECT * FROM products WHERE active=1 ORDER BY profile,gauge,colour_name LIMIT 250');const [profiles]=await pool.execute('SELECT * FROM tile_profiles WHERE active=1 ORDER BY sort_order');const [accessories]=await pool.execute('SELECT * FROM accessories WHERE active=1 ORDER BY sort_order');res.render('content-page',{title:'Roofing products and accessories',heading:'A considered system for every roof.',products,profiles,accessories,settings:await readSiteSettings(),kind:'products'});}catch(e){next(e);}});
+app.get('/projects', async(req,res,next)=>{try{const [gallery]=await pool.execute('SELECT * FROM gallery_images WHERE active=1 ORDER BY sort_order,id');res.render('content-page',{title:'Ruftech project gallery',heading:'Made for buildings that matter.',gallery,settings:await readSiteSettings(),kind:'projects'});}catch(e){next(e);}});
+app.get('/contact',async(req,res,next)=>{try{res.render('content-page',{title:'Request a roofing quote',heading:'Let’s plan your next project.',settings:await readSiteSettings(),kind:'contact'});}catch(e){next(e);}});
 app.get('/robots.txt',(req,res)=>res.type('text/plain').send(`User-agent: *\nAllow: /\nSitemap: ${env.BASE_URL}/sitemap.xml`));
 app.get('/sitemap.xml',(req,res)=>res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${env.BASE_URL}/</loc></url></urlset>`));
 app.use((err,req,res,next) => { console.error(err); if (res.headersSent) return next(err);const status=err.code==='EBADCSRFTOKEN'?403:err.code==='LIMIT_FILE_SIZE'?413:err.code==='LIMIT_UNEXPECTED_FILE'?400:500;res.status(status).json({ error: status===500&&env.NODE_ENV==='production'?'Something went wrong.':status===403?'Request security token is missing or invalid.':err.message }); });

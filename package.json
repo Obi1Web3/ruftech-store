@@ -12,6 +12,7 @@
     "lint": "eslint src tests",
     "db:migrate": "node scripts/migrate.js",
     "db:seed": "node scripts/seed.js",
+    "images:convert": "python scripts/convert-legacy-images.py",
     "admin:create": "node scripts/create-admin.js",
     "stock:release-expired": "node scripts/release-expired-reservations.js",
     "db:backup": "node scripts/backup.js"

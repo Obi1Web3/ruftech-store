@@ -20,8 +20,8 @@ router.post('/configure', async (req,res,next) => {
     const rule=await getPriceRule(rows[0]);res.json(priceForLength(rows[0].price_per_metre_kobo,lengthMm,quantity,rule.multiplier,rule.fixed_adjustment_kobo));
   } catch (e) { if(e.message==='Invalid product configuration.')return res.status(400).json({error:e.message});next(e); }
 });
-router.post('/roof-calculator', (req,res) => {
-  try { res.json(calculateRoof(req.body)); } catch(e) { res.status(400).json({ error: e.message }); }
+router.post('/roof-calculator', async(req,res,next) => {
+  try { const [rows]=await pool.execute('SELECT rate_key,rate_value FROM roof_rates');const rates=Object.fromEntries(rows.map(row=>[row.rate_key,Number(row.rate_value)]));res.json(calculateRoof(req.body,rates)); } catch(e) { if(e.message.includes('Roof ')||e.message.includes('Accessory ')||e.message.includes('Waste')||e.message.includes('dimensions')||e.message.includes('profile'))return res.status(400).json({error:e.message});next(e); }
 });
 router.get('/delivery-zones', async (req,res,next) => {
   try { const [zones] = await pool.execute('SELECT id,name,state,shipping_kobo FROM delivery_zones WHERE active=1 ORDER BY state'); res.json({ zones }); } catch(e) { next(e); }

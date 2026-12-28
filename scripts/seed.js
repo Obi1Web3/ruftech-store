@@ -41,6 +41,31 @@ async function seed() {
       ?"INSERT OR IGNORE INTO document_templates(template_key,name,subject,body) VALUES('quote-email','Quote email','Your Ruftech quote {order_number}','Hello {customer_name}, your roofing quote totals NGN {total_ngn}. The PDF quote is attached.')"
       :'INSERT INTO document_templates(template_key,name,subject,body) VALUES("quote-email","Quote email","Your Ruftech quote {order_number}","Hello {customer_name}, your roofing quote totals NGN {total_ngn}. The PDF quote is attached.") ON DUPLICATE KEY UPDATE template_key=VALUES(template_key)';
     await conn.execute(templateSql);
+    for(const [key,value] of [['logo','/uploads/images/logo.webp'],['hero_image','/uploads/images/roff.webp']]){
+      await conn.execute('UPDATE site_settings SET setting_value=? WHERE setting_key=? AND setting_value=\'\'',[value,key]);
+    }
+    for(const [key,value] of [['hero_badge_1_value','0.30–0.50 mm'],['hero_badge_1_label','Gauge range'],['hero_badge_2_value','Aluzinc coated'],['hero_badge_2_label','Corrosion-resistant alloy'],['hero_badge_3_value','Across Nigeria'],['hero_badge_3_label','Nationwide delivery']])
+      await conn.execute('INSERT INTO site_settings(setting_key,setting_value) SELECT ?,? WHERE NOT EXISTS (SELECT 1 FROM site_settings WHERE setting_key=?)',[key,value,key]);
+    await conn.execute("UPDATE site_settings SET setting_value='/uploads/images/roff.webp' WHERE setting_key='hero_image' AND setting_value='/uploads/images/business-home-rev-slider-img-02.webp'");
+    for(const [slug,price] of [['classical-tile',180000],['flat-tile',185000],['roman-tile',190000],['wood-tile',195000],['nosen-tile',188000]])
+      await conn.execute('UPDATE tile_profiles SET price_per_metre_kobo=? WHERE slug=? AND price_per_metre_kobo=0',[price,slug]);
+    for(const [key,title,body] of [
+      ['efficient-building','Efficient Building','Advanced technology delivers high-quality aluminium solutions that speed up construction and improve building performance.'],
+      ['financial-strength-reliability','Financial Strength & Reliability','Steady growth across aluminium extrusions, stone-coated and long-span roofing, and architectural products.'],
+      ['general-contracting','General Contracting','Full fabrication and project management, from small residential buildings to sophisticated commercial structures.']
+    ]) await conn.execute('INSERT INTO content_blocks(block_key,title,body,sort_order) SELECT ?,?,?,0 WHERE NOT EXISTS (SELECT 1 FROM content_blocks WHERE block_key=?)',[key,title,body,key]);
+    for(const [key,value,label] of [['width_long-span',1000,'Long-span cover width (mm)'],['width_corrugated',762,'Corrugated cover width (mm)'],['width_stepped-tile',1000,'Stepped tile cover width (mm)'],['width_ibr',1000,'IBR cover width (mm)'],['width_trapezoidal',1000,'Trapezoidal cover width (mm)'],['ridge_cap_length_m',1.8,'Ridge cap effective length (m)'],['flashing_length_m',2.4,'Flashing effective length (m)']]){
+      await conn.execute('INSERT INTO roof_rates(rate_key,rate_value,label) SELECT ?,?,? WHERE NOT EXISTS (SELECT 1 FROM roof_rates WHERE rate_key=?)',[key,value,label,key]);
+    }
+    const legacyImages = [
+      ['Ruftech manufacturing and roofing','/uploads/images/roff.webp','Ruftech aluminium roofing installation and manufacturing'],
+      ['Architectural roofing project','/uploads/images/78478f26-dbe1-4703-a6b5-07b88c4162ef-copy.webp','Completed Ruftech architectural roofing project'],
+      ['Ruftech architectural products','/uploads/images/business-home-rev-slider-img-04.webp','Ruftech architectural aluminium products']
+    ];
+    for (let i=0;i<legacyImages.length;i++) {
+      const [title,image_url,alt_text]=legacyImages[i];
+      await conn.execute('INSERT INTO gallery_images(title,image_url,alt_text,sort_order) SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM gallery_images WHERE image_url=?)',[title,image_url,alt_text,i+1,image_url]);
+    }
     console.log(`Seeded ${count} catalogue products and delivery zones.`);
   } finally { conn.release(); await pool.end(); }
 }
