@@ -15,14 +15,16 @@ test('staff login page is available', async ({ page }) => {
 
 test('storefront explains Ruftech brand, configuration and roof planning', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading',{name:/Covering You With Strength And Elegance/i})).toBeVisible();
-  await expect(page.getByRole('heading',{name:'Configure your sheets'})).toBeVisible();
-  await expect(page.getByRole('heading',{name:/Get a roof materials estimate/i})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Architectural Strength. Timeless Weatherproof Roof Precision.'})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Technical Specifications & Gauge Standards'})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'4-Step Fabrication & Delivery Workflow'})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Configure your roofing system'})).toBeVisible();
+  await expect(page.getByRole('heading',{name:/Estimate roofing material quantities/i})).toBeVisible();
 });
 
 test('roof calculator returns a materials estimate', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button',{name:/Calculate estimate/i}).click();
+  await page.getByRole('button',{name:/Calculate material quantities/i}).click();
   await expect(page.locator('#roofResult')).toContainText('sheets');
   await expect(page.locator('#roofResult')).toContainText('ridge caps');
 });
